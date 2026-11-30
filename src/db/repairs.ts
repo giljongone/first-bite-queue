@@ -2,6 +2,7 @@
 import type { Db } from './db';
 import { one } from './db';
 import { normalizeTitle } from '../domain/text';
+import { renderVerdictCard } from '../jobs/jobs';
 
 type Repair = { key: string; why: string; run: (db: Db) => Promise<Record<string, number>> };
 
@@ -33,6 +34,17 @@ const REPAIRS: Repair[] = [
       const s = await db.query(`UPDATE suggestions SET title = $2 WHERE title = $1 RETURNING id`, [from, to]);
       const e = await db.query(`UPDATE episodes SET title = $2 WHERE title = $1 RETURNING id`, [from, to]);
       return { clusters: c.length, suggestions: s.length, episodes: e.length };
+    },
+  },
+  {
+    // Share cards are stored when a verdict is published; redraw the existing ones after the
+    // card gained the mascot so every card looks the same.
+    key: 'repair:2026-11-30-redraw-cards-with-mascot',
+    why: 'redraw stored share cards with the current design',
+    run: async (db) => {
+      const eps = await db.query(`SELECT episode_id FROM verdict_cards ORDER BY episode_id`);
+      for (const e of eps) await renderVerdictCard(db, Number(e.episode_id));
+      return { cards: eps.length };
     },
   },
 ];

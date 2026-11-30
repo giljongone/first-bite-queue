@@ -1,6 +1,6 @@
 # Technical documentation
 
-Live: https://first-bite-queue.onrender.com · Code: https://github.com/giljongone/first-bite-queue
+Live: https://first-bite-queue.onrender.com · Code: https://github.com/giljongone/first-bite-queue · Video: https://youtu.be/1oWPqT2ORUY
 
 ## Architecture
 

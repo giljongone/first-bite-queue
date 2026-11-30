@@ -12,6 +12,8 @@ LOVE SOO’s signature format is “14 years vegan, first time eating ___”. Fa
 
 ## Try it
 
+Demo video (2:22): **https://youtu.be/1oWPqT2ORUY**
+
 Live demo: **https://first-bite-queue.onrender.com** (free Render instance — the first load after a quiet spell can take ~30 seconds). Pick a demo account (fan, Club member, creator console, brand) — sign-in is a role picker for judging; the product plan uses email magic links or Google.
 
 Suggested walkthrough: suggest “birria taco” as a fan (watch the merge prompt) → open the Birria Tacos Bite Along and rate it blind → switch to **Soo & team** → *To film* → publish the verdict card → see the Soo vs fans comparison → *Brand inbox* → accept/decline → *Dashboard* shows revenue and Workflows runs.

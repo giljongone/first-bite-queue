@@ -14,6 +14,8 @@ LOVE SOO’s signature format is “14 years vegan, first time eating ___”. Fa
 
 Demo video (2:22): **https://youtu.be/1oWPqT2ORUY**
 
+Pitch deck (PDF, 14 slides): **[docs/pitch-deck.pdf](docs/pitch-deck.pdf)**
+
 Live demo: **https://first-bite-queue.onrender.com** (free Render instance — the first load after a quiet spell can take ~30 seconds). Pick a demo account (fan, Club member, creator console, brand) — sign-in is a role picker for judging; the product plan uses email magic links or Google.
 
 Suggested walkthrough: suggest “birria taco” as a fan (watch the merge prompt) → open the Birria Tacos Bite Along and rate it blind → switch to **Soo & team** → *To film* → publish the verdict card → see the Soo vs fans comparison → *Brand inbox* → accept/decline → *Dashboard* shows revenue and Workflows runs.
@@ -43,6 +45,7 @@ Everything is in [`render.yaml`](render.yaml): Dashboard → **New → Blueprint
 - [docs/TECHNICAL.md](docs/TECHNICAL.md): architecture, Render Workflows tasks, DevOps (CI gate, monitoring, rate limits, rollback)
 - [docs/BUSINESS.md](docs/BUSINESS.md): revenue streams, trust rules, unit economics
 - [docs/AUDIENCE.md](docs/AUDIENCE.md): LOVE SOO audience research and the comment study
+- [docs/pitch-deck.pdf](docs/pitch-deck.pdf): pitch deck (core value, market, features, business model, Render)
 
 ## Run locally
 

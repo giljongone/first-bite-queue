@@ -49,14 +49,40 @@ Everything is in [`render.yaml`](render.yaml): Dashboard → **New → Blueprint
 
 ## Run locally
 
-No Postgres install needed: without `DATABASE_URL` the app uses an embedded Postgres (PGlite) in `.data/`.
+**You need:** Node.js 20 or newer (tested on 22), npm and git. Nothing else: without `DATABASE_URL` the app runs on an embedded Postgres (PGlite) stored in `.data/`, and background jobs run inline instead of on Render Workflows.
 
 ```bash
+git clone https://github.com/giljongone/first-bite-queue.git
+cd first-bite-queue
 npm install
-npm run build
-npm start          # http://localhost:5301 (seeds demo data on first run)
-npm test           # domain + full service flow on an in-memory Postgres
+npm run build      # type-checks and builds the web app into dist/
+npm start          # http://localhost:5301, seeds demo data on the first run
 ```
+
+Then open http://localhost:5301 and choose **Sign in** → a demo account:
+- **Maya (fan)** or **Leo (fan)**: vote, suggest a dish, Bite Along on this week’s pick
+- **Ana (Soo Club member)**: 10 suggestions a week
+- **Soo & team (creator console)**: top 10, pick a dish, publish a verdict card, brand inbox, dashboard
+- **Casa Taco Demo (brand)**: demand board, request a First Bite slot (test-mode $49 fee)
+
+Other commands:
+
+```bash
+npm test                      # 24 tests: domain rules, full service flow, HTTP checks, rate limits
+PORT=8080 npm start           # another port
+rm -rf .data && npm start     # start over with fresh demo data
+node scripts/loadtest.mjs http://localhost:5301 30 20   # 20 readers for 30 s plus a voting fan
+```
+
+| Environment variable | Default | What it does |
+|---|---|---|
+| `PORT` | `5301` | HTTP port |
+| `DATABASE_URL` | unset (PGlite in `.data/`) | Postgres connection string; Render sets it from the Blueprint |
+| `PGLITE_DIR` | `.data/pglite` | Where the embedded database lives when `DATABASE_URL` is unset |
+| `RENDER_API_KEY` + `WORKFLOW_SLUG` | unset (jobs run inline) | Start background jobs on Render Workflows instead of inline |
+| `DEMO_ROLLING_WEEK` | unset | `true` keeps the same queue after the weekly deadline (used on the live demo) |
+
+**Deploy your own copy on Render:** [render.com/deploy?repo=https://github.com/giljongone/first-bite-queue](https://render.com/deploy?repo=https://github.com/giljongone/first-bite-queue) reads `render.yaml` and creates the web service, Postgres, the Workflows service and the cron job. Paste a Render API key into `RENDER_API_KEY` when asked. The web service and Postgres can be free; the cron job and Workflows runs are paid.
 
 ## Honest scope notes
 

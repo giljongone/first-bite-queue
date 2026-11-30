@@ -1,0 +1,51 @@
+import { mkdirSync, readFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export type Row = Record<string, any>;
+export type Db = {
+  query<T extends Row = Row>(sql: string, params?: unknown[]): Promise<T[]>;
+  close(): Promise<void>;
+  kind: 'postgres' | 'pglite';
+};
+
+const schemaPath = fileURLToPath(new URL('./schema.sql', import.meta.url));
+
+async function openPostgres(url: string): Promise<Db> {
+  const { default: pg } = await import('pg');
+  const pool = new pg.Pool({ connectionString: url, max: 10, ssl: url.includes('localhost') ? undefined : { rejectUnauthorized: false } });
+  return {
+    kind: 'postgres',
+    async query(sql, params = []) { return (await pool.query(sql, params as any[])).rows; },
+    async close() { await pool.end(); },
+  };
+}
+
+async function openPglite(dir?: string): Promise<Db> {
+  const { PGlite } = await import('@electric-sql/pglite');
+  if (dir) mkdirSync(dirname(dir), { recursive: true });
+  const pg = dir ? new PGlite(dir) : new PGlite();
+  await pg.waitReady;
+  return {
+    kind: 'pglite',
+    async query(sql, params = []) { return (await pg.query(sql, params as any[])).rows as any[]; },
+    async close() { await pg.close(); },
+  };
+}
+
+/** DATABASE_URL -> Render Postgres; otherwise an embedded Postgres (PGlite) for local dev and tests. */
+export async function openDb(opts: { url?: string; dir?: string; memory?: boolean } = {}): Promise<Db> {
+  const url = opts.url ?? process.env.DATABASE_URL;
+  const db = url ? await openPostgres(url) : await openPglite(opts.memory ? undefined : (opts.dir ?? '.data/pglite'));
+  await migrate(db);
+  return db;
+}
+
+export async function migrate(db: Db) {
+  const sql = readFileSync(schemaPath, 'utf8');
+  for (const stmt of sql.split(/;\s*\n/).map((s) => s.trim()).filter(Boolean)) await db.query(stmt);
+}
+
+export async function one<T extends Row = Row>(db: Db, sql: string, params: unknown[] = []): Promise<T | undefined> {
+  return (await db.query<T>(sql, params))[0];
+}

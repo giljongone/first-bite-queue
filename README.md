@@ -1,0 +1,55 @@
+# First Bite Queue
+
+**Hack the Audience 2026 · Creator: LOVE SOO · Render track**
+
+LOVE SOO’s signature format is “14 years vegan, first time eating ___”. Fans already tell her what to try next — in the comments, where requests get buried and repeated (our study of 7 recent videos: 916 comments, 29 specific menu requests, the same dishes returning across 5 videos). First Bite Queue turns that into a product:
+
+1. **Fans suggest and vote.** Duplicate requests (“birria tacos”, “Birria tacos from LA”) merge automatically so votes add up. Free fans get 3 suggestions and 10 votes a week.
+2. **Soo picks from the top five every Monday.** Everyone who asked or voted is notified (in-app inbox + Web Push).
+3. **Bite Along.** Fans who can get the same food rate it *blind* before Soo’s video is out. When Soo publishes her verdict card, the comparison unlocks: “Soo ★4.5 · Fans ★3.6 (34 bites)”, cry-level distribution, top fan lines, and fun badges (Same Tongue / Hot Take / Called it). “Can’t get it here” becomes a supply signal for brands.
+4. **Brands see real demand** (category requests, month-over-month change, fan ratings, “can’t get it” counts — aggregates only) and request a First Bite slot with a $49 fee, refunded if Soo declines. Accepted slots carry a **Sponsored / #ad** label automatically.
+5. **Soo Club** ($4.99/month) adds early previews, a monthly live Q&A and more suggestions. Paying never adds weight to a vote.
+
+## Try it
+
+Live demo: see the Render URL in the repository description. Pick a demo account (fan, Club member, creator console, brand) — sign-in is a role picker for judging; the product plan uses email magic links or Google.
+
+Suggested walkthrough: suggest “birria taco” as a fan (watch the merge prompt) → open the Birria Tacos Bite Along and rate it blind → switch to **Soo & team** → *To film* → publish the verdict card → see the Soo vs fans comparison → *Brand inbox* → accept/decline → *Dashboard* shows revenue and Workflows runs.
+
+## Render architecture
+
+| Piece | Render service | What it does |
+|---|---|---|
+| Web app + API | Web Service (`first-bite-queue`) | Hono API + React PWA, health check at `/healthz` |
+| Database | Render Postgres (`first-bite-db`) | votes are unique per user and dish (DB constraint) |
+| Background jobs | **Render Workflows** (`first-bite-workflows`) | `tally-week`, `cluster-suggestions`, `render-verdict-card`, `bite-along-reveal`, `push-fanout`, `brand-request-pipeline`, `demand-snapshot` — each run gets its own instance, with retries on the ones that talk to people or money |
+| Schedule | Cron Job (`first-bite-cron`, hourly) | Workflows has no built-in schedule yet, so the cron starts the periodic tasks |
+
+The web app starts Workflows runs with the Render SDK (`render.workflows.startTask("first-bite-workflows/<task>", args)`). Without `RENDER_API_KEY` (local dev, tests) the same job functions run inline, and every run is logged in `job_runs` so the creator dashboard shows where it ran.
+
+Everything is in [`render.yaml`](render.yaml): Dashboard → **New → Blueprint** → this repo, then paste a Render API key into `RENDER_API_KEY` when asked.
+
+`DEMO_ROLLING_WEEK=true` keeps the demo queue alive for judges: when voting closes, `tally-week` records the final ranking and rolls the deadline forward instead of starting an empty week.
+
+## Run locally
+
+No Postgres install needed: without `DATABASE_URL` the app uses an embedded Postgres (PGlite) in `.data/`.
+
+```bash
+npm install
+npm run build
+npm start          # http://localhost:5301 (seeds demo data on first run)
+npm test           # domain + full service flow on an in-memory Postgres
+```
+
+## Honest scope notes
+
+- Payments are **test mode** behind a `PaymentProvider` interface (Extriver PG or Stripe can replace it).
+- Sign-in is a demo role picker.
+- Soo is drawn as an original rice-bowl mascot; no photo, voice or likeness of the creator is used. All brands are fictional (“… Demo”).
+- Autoscaling needs a Render Pro workspace, so the free demo runs one web instance; the votes path is designed for it (unique constraint, short queries) but load testing results are not included yet.
+- The Android widget from the PRD is not built; `GET /api/widget/state` (under 1 KB) is the data it would read.
+
+## License
+
+MIT

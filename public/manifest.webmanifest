@@ -1,0 +1,10 @@
+{
+  "name": "First Bite Queue",
+  "short_name": "First Bite",
+  "description": "Suggest what Soo tastes next, vote, and Bite Along.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fff8ef",
+  "theme_color": "#b8431f",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

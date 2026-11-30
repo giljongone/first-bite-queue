@@ -1,0 +1,64 @@
+# Render Blueprint: one click creates the web app, the Workflows service, the hourly cron and Postgres.
+# Dashboard -> New -> Blueprint -> pick this repository. When asked, paste a Render API key into
+# RENDER_API_KEY (Account settings -> API keys) so the app can start Workflows runs.
+services:
+  - type: web
+    name: first-bite-queue
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: '22'
+      - key: DATABASE_URL
+        fromDatabase:
+          name: first-bite-db
+          property: connectionString
+      - key: WORKFLOW_SLUG
+        value: first-bite-workflows
+      - key: RENDER_API_KEY
+        sync: false
+      - key: DEMO_ROLLING_WEEK
+        value: 'true'
+
+  - type: workflow
+    name: first-bite-workflows
+    runtime: node
+    buildCommand: npm ci
+    startCommand: npm run workflows
+    envVars:
+      - key: NODE_VERSION
+        value: '22'
+      - key: DATABASE_URL
+        fromDatabase:
+          name: first-bite-db
+          property: connectionString
+      - key: DEMO_ROLLING_WEEK
+        value: 'true'
+
+  - type: cron
+    name: first-bite-cron
+    runtime: node
+    schedule: '5 * * * *'
+    buildCommand: npm ci
+    startCommand: npm run cron:tally
+    envVars:
+      - key: NODE_VERSION
+        value: '22'
+      - key: DATABASE_URL
+        fromDatabase:
+          name: first-bite-db
+          property: connectionString
+      - key: WORKFLOW_SLUG
+        value: first-bite-workflows
+      - key: RENDER_API_KEY
+        sync: false
+      - key: DEMO_ROLLING_WEEK
+        value: 'true'
+
+databases:
+  - name: first-bite-db
+    plan: free
+    databaseName: first_bite

@@ -5,6 +5,7 @@ import { one } from '../db/db';
 import { JOBS, type JobName } from './jobs';
 
 export function workflowsEnabled(): boolean {
+  if (process.env.VITEST) return false; // tests never start real Workflows runs
   return Boolean(process.env.RENDER_API_KEY && process.env.WORKFLOW_SLUG);
 }
 

@@ -2,11 +2,13 @@ import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { existsSync } from 'node:fs';
 import { openDb } from '../db/db';
+import { runRepairs } from '../db/repairs';
 import { seedIfEmpty } from '../db/seed';
 import { createApp } from './app';
 
 const db = await openDb();
 await seedIfEmpty(db);
+await runRepairs(db);
 const app = createApp(db);
 
 const webDir = 'dist/web';

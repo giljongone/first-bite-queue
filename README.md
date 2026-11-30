@@ -31,6 +31,17 @@ Everything is in [`render.yaml`](render.yaml): Dashboard → **New → Blueprint
 
 `DEMO_ROLLING_WEEK=true` keeps the demo queue alive for judges: when voting closes, `tally-week` records the final ranking and rolls the deadline forward instead of starting an empty week.
 
+## Load test (live demo, free Render instance)
+
+`node scripts/loadtest.mjs https://first-bite-queue.onrender.com 30 20` — 20 concurrent readers for 30 s plus a signed-in fan voting in a loop:
+1598 requests, 52.2 req/s, p50 343 ms, p95 738 ms, p99 1561 ms, 0 errors (all HTTP 200), measured 2026-11-30 from Seoul against Oregon on the 0.1-CPU free plan. See [docs/TECHNICAL.md](docs/TECHNICAL.md) for the scaling plan.
+
+## More docs
+
+- [docs/TECHNICAL.md](docs/TECHNICAL.md): architecture, Render Workflows tasks, DevOps (CI gate, monitoring, rate limits, rollback)
+- [docs/BUSINESS.md](docs/BUSINESS.md): revenue streams, trust rules, unit economics
+- [docs/AUDIENCE.md](docs/AUDIENCE.md): LOVE SOO audience research and the comment study
+
 ## Run locally
 
 No Postgres install needed: without `DATABASE_URL` the app uses an embedded Postgres (PGlite) in `.data/`.
@@ -47,7 +58,7 @@ npm test           # domain + full service flow on an in-memory Postgres
 - Payments are **test mode** behind a `PaymentProvider` interface (Extriver PG or Stripe can replace it).
 - Sign-in is a demo role picker.
 - Soo is drawn as an original rice-bowl mascot; no photo, voice or likeness of the creator is used. All brands are fictional (“… Demo”).
-- Autoscaling needs a Render Pro workspace, so the free demo runs one web instance; the votes path is designed for it (unique constraint, short queries) but load testing results are not included yet.
+- Autoscaling needs a Render Pro workspace, so the free demo runs one web instance (load test above).
 - The Android widget from the PRD is not built; `GET /api/widget/state` (under 1 KB) is the data it would read.
 
 ## License

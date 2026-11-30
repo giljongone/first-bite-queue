@@ -35,7 +35,8 @@ async function openPglite(dir?: string): Promise<Db> {
 
 /** DATABASE_URL -> Render Postgres; otherwise an embedded Postgres (PGlite) for local dev and tests. */
 export async function openDb(opts: { url?: string; dir?: string; memory?: boolean } = {}): Promise<Db> {
-  const url = opts.url ?? process.env.DATABASE_URL;
+  // In-memory databases are for tests and must never pick up a real DATABASE_URL (Render sets it at build time).
+  const url = opts.memory ? undefined : (opts.url ?? process.env.DATABASE_URL);
   const db = url ? await openPostgres(url) : await openPglite(opts.memory ? undefined : (opts.dir ?? '.data/pglite'));
   await migrate(db);
   return db;

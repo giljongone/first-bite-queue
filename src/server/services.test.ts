@@ -113,4 +113,14 @@ describe('http', () => {
     const w = await app.request('/api/widget/state', { headers: { cookie } });
     expect((await w.text()).length).toBeLessThan(1024);
   });
+
+  it('rate-limits bursts of votes (abuse guard)', async () => {
+    const app = createApp(db);
+    const login = await app.request('/api/login', { method: 'POST', body: JSON.stringify({ id: 'demo-fan-maya' }), headers: { 'content-type': 'application/json' } });
+    const cookie = login.headers.get('set-cookie')!.split(';')[0];
+    const statuses: number[] = [];
+    for (let i = 0; i < 32; i++) statuses.push((await app.request('/api/clusters/1/vote', { method: 'POST', headers: { cookie } })).status);
+    expect(statuses.filter((s) => s === 429).length).toBeGreaterThan(0);
+    expect(statuses.slice(0, 30).every((s) => s !== 429)).toBe(true);
+  });
 });

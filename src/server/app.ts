@@ -7,10 +7,11 @@ import { AppError, type User } from './services';
 import { vapidKeys } from './push';
 import { dispatch, workflowsEnabled } from '../jobs/dispatch';
 import { JOBS, type JobName } from '../jobs/jobs';
+import { RateLimiter, WRITE_LIMITS } from './ratelimit';
 
 const COOKIE = 'fbq_uid';
 
-export function createApp(db: Db) {
+export function createApp(db: Db, limiter = new RateLimiter()) {
   const app = new Hono();
 
   const viewer = async (c: Context) => svc.getUser(db, getCookie(c, COOKIE));
@@ -26,6 +27,20 @@ export function createApp(db: Db) {
     if (err instanceof AppError) return c.json({ error: err.code, message: err.message }, err.status as any);
     console.error('[api] unexpected error', err);
     return c.json({ error: 'server', message: 'Something went wrong on our side.' }, 500);
+  });
+
+  // Abuse guard on writes: per signed-in user, else per client IP.
+  app.use('/api/*', async (c, next) => {
+    if (c.req.method === 'GET') return next();
+    const p = c.req.path;
+    const bucket = /\/vote$/.test(p) ? 'vote' : p === '/api/suggestions' ? 'suggest' : /\/bite$/.test(p) ? 'bite' : p === '/api/login' ? 'login' : 'other';
+    const who = getCookie(c, COOKIE) || (c.req.header('x-forwarded-for') ?? '').split(',')[0].trim() || 'anon';
+    const wait = limiter.take(`rl:${bucket}:${who}`, WRITE_LIMITS[bucket]);
+    if (wait > 0) {
+      c.header('retry-after', String(wait));
+      return c.json({ error: 'rate_limited', message: `Slow down a little — try again in ${wait}s.` }, 429);
+    }
+    return next();
   });
 
   app.get('/healthz', async (c) => {

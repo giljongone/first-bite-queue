@@ -1,10 +1,11 @@
-# Render Blueprint: one click creates the web app, the Workflows service, the hourly cron and Postgres.
+# Render Blueprint: one click creates the web app, the Workflows service, the cron job and Postgres.
 # Dashboard -> New -> Blueprint -> pick this repository. When asked, paste a Render API key into
 # RENDER_API_KEY (Account settings -> API keys) so the app can start Workflows runs.
 services:
   - type: web
     name: first-bite-queue
     runtime: node
+    region: oregon
     plan: free
     buildCommand: npm ci && npm run build
     startCommand: npm start
@@ -26,6 +27,7 @@ services:
   - type: workflow
     name: first-bite-workflows
     runtime: node
+    region: oregon
     buildCommand: npm ci
     startCommand: npm run workflows
     envVars:
@@ -41,6 +43,7 @@ services:
   - type: cron
     name: first-bite-cron
     runtime: node
+    region: oregon
     plan: 0.5c-512mb # smallest cron size
     schedule: '15 0,6,12,18 * * *' # 4 runs a day keeps cost far inside the hackathon credit
     buildCommand: npm ci
@@ -62,4 +65,5 @@ services:
 databases:
   - name: first-bite-db
     plan: free
+    region: oregon
     databaseName: first_bite

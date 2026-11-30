@@ -3,6 +3,10 @@ import { api, money, timeLeft } from '../api';
 import { useApp } from '../main';
 import { CryInput, Empty, StarInput } from '../components/ui';
 
+// job_runs.mode: the web app records 'render' when it hands a task to Render Workflows; the Workflows
+// instance that runs it records its own 'render-worker' row; 'inline' means no API key (local dev).
+const JOB_WHERE: Record<string, string> = { render: 'Web app → started on Render Workflows', 'render-worker': 'Render Workflows instance', inline: 'Inline (local dev, no API key)' };
+
 export function CreatorPage() {
   const { me, toast } = useApp();
   const [tab, setTab] = useState<'queue' | 'episodes' | 'brands' | 'dashboard'>('queue');
@@ -184,19 +188,43 @@ export function CreatorPage() {
             </tbody>
           </table>
           <h3>Background jobs (Render Workflows)</h3>
+          <div className="row">
+            {(
+              [
+                ['cluster-suggestions', 'Re-check duplicates now'],
+                ['demand-snapshot', 'Refresh brand demand now'],
+              ] as const
+            ).map(([task, label]) => (
+              <button
+                key={task}
+                className="btn small ghost"
+                onClick={async () => {
+                  const r = await api(`/api/creator/jobs/${task}`, { method: 'POST' });
+                  toast(r.mode === 'render' ? `Started ${task} on Render Workflows.` : `Ran ${task} inline (no Render API key here).`);
+                  load();
+                  setTimeout(load, 4000);
+                  setTimeout(load, 12000);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <table className="table">
             <thead>
               <tr>
+                <th>When</th>
                 <th>Task</th>
-                <th>Ran on</th>
+                <th>Where</th>
                 <th>Status</th>
               </tr>
             </thead>
             <tbody>
               {dash.jobs.map((j: any, i: number) => (
                 <tr key={i}>
+                  <td className="nowrap muted small">{new Date(j.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' })}</td>
                   <td>{j.task}</td>
-                  <td>{j.mode === 'render' ? 'Render Workflows' : 'inline (no API key)'}</td>
+                  <td>{JOB_WHERE[j.mode] ?? j.mode}</td>
                   <td>{j.status}</td>
                 </tr>
               ))}

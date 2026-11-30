@@ -17,7 +17,8 @@ export type User = { id: string; display_name: string; role: 'fan' | 'creator' |
 
 export async function currentWeek(db: Db) {
   let w = await one(db, `SELECT * FROM weeks WHERE status = 'open' ORDER BY id DESC LIMIT 1`);
-  if (!w) {
+  // Close an expired week on the first request after the deadline instead of waiting for the cron run.
+  if (!w || new Date(w.closes_at).getTime() <= Date.now()) {
     await tallyWeek(db);
     w = await one(db, `SELECT * FROM weeks WHERE status = 'open' ORDER BY id DESC LIMIT 1`);
   }

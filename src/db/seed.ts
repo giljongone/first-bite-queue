@@ -18,7 +18,7 @@ const FIRST = ['Maya', 'Leo', 'Ana', 'Jun', 'Priya', 'Carlos', 'Mina', 'Tom', 'G
 // [title, weight] — variants of the same dish on purpose so the merge logic has work to do.
 const DISHES: [string, number][] = [
   ['Birria Tacos', 14], ['birria tacos from LA', 4], ['Tamales', 6], ['Pozole', 5], ['Elote', 4], ['Churros with chocolate', 3],
-  ['Jollibee Chickenjoy', 8], ['Halo-halo', 6], ['Sinigang', 5], ['Lechon', 4], ['Sisig', 3],
+  ['Filipino Fried Chicken', 8], ['Halo-halo', 6], ['Sinigang', 5], ['Lechon', 4], ['Sisig', 3],
   ['Biryani', 5], ['Masala Dosa', 4], ['Samosa chaat', 3],
   ['Tonkotsu Ramen', 4], ['Takoyaki', 3], ['Okonomiyaki', 2],
   ['Pad Thai', 3], ['Som Tam', 2], ['Pho', 4], ['Banh Mi', 3],

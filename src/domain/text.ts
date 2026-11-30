@@ -51,7 +51,7 @@ export type Category = (typeof CATEGORIES)[number];
 
 const KEYWORDS: [Category, RegExp][] = [
   ['Mexican', /\b(taco|birria|burrito|tamale|enchilada|pozole|mole|quesadilla|elote|churro|tostada|carnitas|al pastor)/],
-  ['Filipino', /\b(adobo|sinigang|lechon|halo halo|halo-halo|lumpia|sisig|pancit|ube|balut|kare kare|jollibee)/],
+  ['Filipino', /\b(adobo|sinigang|lechon|halo halo|halo-halo|lumpia|sisig|pancit|ube|balut|kare kare|jollibee|filipino)/],
   ['Korean', /\b(kimchi|bulgogi|tteok|bibimbap|jjajang|samgyeop|korean|soju|hotteok|gimbap|kimbap)/],
   ['Indian', /\b(biryani|dosa|samosa|pani puri|curry|masala|paneer|naan|chaat|vada|idli|tikka)/],
   ['Japanese', /\b(sushi|ramen|takoyaki|okonomiyaki|tempura|udon|onigiri|natto|katsu|mochi)/],

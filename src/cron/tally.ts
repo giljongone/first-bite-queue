@@ -1,4 +1,4 @@
-// Render cron job (hourly). Workflows have no built-in schedule yet, so this script starts the
+// Render cron job (4 times a day). Workflows have no built-in schedule yet, so this script starts the
 // periodic tasks: weekly tally when voting has closed, duplicate review, demand snapshot, and the
 // Bite Along refresh for cards published in the last 7 days.
 import { openDb } from '../db/db';
@@ -13,7 +13,7 @@ if (!open.length || new Date(open[0].closes_at).getTime() <= Date.now()) {
 }
 await dispatch(db, 'cluster-suggestions');
 started.push('cluster-suggestions');
-if (new Date().getUTCHours() === 5) {
+if (new Date().getUTCHours() < 6) {
   await dispatch(db, 'demand-snapshot');
   started.push('demand-snapshot');
 }

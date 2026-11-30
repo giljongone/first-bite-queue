@@ -23,7 +23,7 @@ Suggested walkthrough: suggest “birria taco” as a fan (watch the merge promp
 | Web app + API | Web Service (`first-bite-queue`) | Hono API + React PWA, health check at `/healthz` |
 | Database | Render Postgres (`first-bite-db`) | votes are unique per user and dish (DB constraint) |
 | Background jobs | **Render Workflows** (`first-bite-workflows`) | `tally-week`, `cluster-suggestions`, `render-verdict-card`, `bite-along-reveal`, `push-fanout`, `brand-request-pipeline`, `demand-snapshot` — each run gets its own instance, with retries on the ones that talk to people or money |
-| Schedule | Cron Job (`first-bite-cron`, hourly) | Workflows has no built-in schedule yet, so the cron starts the periodic tasks |
+| Schedule | Cron Job (`first-bite-cron`, 4 times a day) | Workflows has no built-in schedule yet, so the cron starts the periodic tasks |
 
 The web app starts Workflows runs with the Render SDK (`render.workflows.startTask("first-bite-workflows/<task>", args)`). Without `RENDER_API_KEY` (local dev, tests) the same job functions run inline, and every run is logged in `job_runs` so the creator dashboard shows where it ran.
 

@@ -41,7 +41,8 @@ services:
   - type: cron
     name: first-bite-cron
     runtime: node
-    schedule: '5 * * * *'
+    plan: 0.5c-512mb # smallest cron size
+    schedule: '15 0,6,12,18 * * *' # 4 runs a day keeps cost far inside the hackathon credit
     buildCommand: npm ci
     startCommand: npm run cron:tally
     envVars:

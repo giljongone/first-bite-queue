@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { useApp } from '../main';
+import { Badge } from '../components/ui';
 
 const BLURB: Record<string, string> = {
   fan: 'Suggest dishes, vote, and Bite Along.',
@@ -29,8 +30,11 @@ export function LoginPage() {
               go(a.role === 'creator' ? '#/creator' : a.role === 'brand' ? '#/brands' : '#/');
             }}
           >
-            <strong>{a.display_name}</strong>
-            <span className="muted small">{BLURB[a.role]}</span>
+            <Badge id={a.role === 'creator' ? 'clapper' : a.role === 'brand' ? 'shop' : a.is_member ? 'ticket' : 'heart'} size={44} />
+            <span className="account-text">
+              <strong>{a.display_name}</strong>
+              <span className="muted small">{BLURB[a.role]}</span>
+            </span>
           </button>
         ))}
       </div>

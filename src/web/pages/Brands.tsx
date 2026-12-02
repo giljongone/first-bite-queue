@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, money } from '../api';
 import { useApp } from '../main';
-import { TestPayment } from '../components/ui';
+import { DishIcon, Icon, TestPayment } from '../components/ui';
 
 const CATS = ['Mexican', 'Filipino', 'Korean', 'Indian', 'Japanese', 'Thai', 'Vietnamese', 'Chinese', 'Middle Eastern', 'Southern US', 'Dessert', 'Fast food', 'Other'];
 
@@ -31,7 +31,9 @@ export function BrandsPage() {
           {board?.categories.map((c: any) => (
             <div key={c.category} className="demand-row">
               <div className="demand-label">
-                <strong>{c.category}</strong>
+                <strong>
+                  <DishIcon category={c.category} size={26} /> {c.category}
+                </strong>
                 <span className="muted small">{c.examples.slice(0, 3).join(' · ')}</span>
               </div>
               <div className="demand-bar">
@@ -43,7 +45,7 @@ export function BrandsPage() {
               </div>
               <div className="demand-extra small">
                 {c.fanAverage != null && <span>Fans ★{c.fanAverage}</span>}
-                {c.cantGet > 0 && <span title="Fans who could not find this food nearby">🧭 {c.cantGet} can’t get it</span>}
+                {c.cantGet > 0 && <span title="Fans who could not find this food nearby"><Icon id="compass" size={16} /> {c.cantGet} can’t get it</span>}
               </div>
             </div>
           ))}

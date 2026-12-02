@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { useApp } from '../main';
-import { CryBars, CryInput, Empty, SooMascot, StarInput, Stars } from '../components/ui';
+import { Award, CryBars, CryInput, DishIcon, Drops, Empty, SooMascot, StarInput, Stars } from '../components/ui';
 
-const BADGE: Record<string, string> = { same_tongue: '👅 Same Tongue', hot_take: '🌶️ Hot Take', called_it: '🎯 Called it' };
 
 export function EpisodePage({ id }: { id: number }) {
   const { me, toast, go } = useApp();
@@ -36,7 +35,10 @@ export function EpisodePage({ id }: { id: number }) {
       <section className="verdict">
         {ep.sponsored && <span className="ad">Sponsored · #ad</span>}
         <p className="eyebrow">{published ? 'First Bite verdict' : 'Picked this week'}</p>
-        <h1>{ep.title}</h1>
+        <div className="verdict-head">
+          <DishIcon title={ep.title} size={72} />
+          <h1>{ep.title}</h1>
+        </div>
         {ep.suggester && <p className="muted">Suggested by {ep.suggester}</p>}
         {published ? (
           <>
@@ -47,7 +49,7 @@ export function EpisodePage({ id }: { id: number }) {
                   <strong>Soo</strong> <Stars value={ep.stars} size={26} /> <span className="big-num">{ep.stars.toFixed(1)}</span>
                 </div>
                 <div>
-                  Cry level {ep.cry_level}/5 {'💧'.repeat(ep.cry_level)}
+                  Cry level {ep.cry_level}/5 <Drops n={ep.cry_level} />
                 </div>
                 <p className="quote">“{ep.one_liner}”</p>
               </div>
@@ -75,7 +77,9 @@ export function EpisodePage({ id }: { id: number }) {
                   </p>
                 </>
               )}
-              {ep.myBadges?.length > 0 && <p className="badges">{ep.myBadges.map((b: string) => BADGE[b] ?? b).join('  ')}</p>}
+              {ep.myBadges?.length > 0 && <p className="badges">{ep.myBadges.map((b: string) => (
+                    <Award key={b} kind={b} />
+                  ))}</p>}
             </div>
             <div className="row">
               {ep.video_url && (

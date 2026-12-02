@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, money, timeLeft } from '../api';
 import { useApp } from '../main';
-import { CryInput, Empty, StarInput } from '../components/ui';
+import { CryInput, Empty, Icon, StarInput } from '../components/ui';
 
 // job_runs.mode: the web app records 'render' when it hands a task to Render Workflows; the Workflows
 // instance that runs it records its own 'render-worker' row; 'inline' means no API key (local dev).
@@ -43,7 +43,7 @@ export function CreatorPage() {
                 <span className="rank">{it.rank}</span>
                 <div className="dish">
                   <button className="link" onClick={() => setOpen(open === it.cluster_id ? null : it.cluster_id)}>
-                    <strong>{it.title}</strong> <span className="muted">· {it.votes} votes · {it.suggestions} asks {it.pinned && '· 📌'}</span>
+                    <strong>{it.title}</strong> <span className="muted">· {it.votes} votes · {it.suggestions} asks {it.pinned && <Icon id="pin" size={14} />}</span>
                   </button>
                   {open === it.cluster_id && (
                     <ul className="merged">

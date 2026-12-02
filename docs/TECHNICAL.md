@@ -68,7 +68,7 @@ Each task runs on the `starter` size. If Workflows is unreachable, the API falls
 - The demo signs in with a role picker; production uses email magic links or Google sign-in.
 - The brand demand board shows aggregates only; no fan identities leave the creator console.
 - Payments sit behind a `PaymentProvider` interface; the demo provider is test mode and never moves money.
-- The creator is drawn as an original mascot; no photo, voice or likeness is used without consent. All brands in the demo are fictional.
+- The creator is represented by an original mascot painted with Google Gemini; no photo, voice or likeness is used without consent. All brands in the demo are fictional.
 
 ## Run locally
 ```bash

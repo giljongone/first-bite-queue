@@ -1,32 +1,62 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { dishArtId } from '../../domain/art';
 
-/** Original mascot for the demo: a rice bowl named Soo. Not a likeness of the creator (PRD section 11). */
-export function SooMascot({ mood = 'happy', size = 96 }: { mood?: 'happy' | 'wow' | 'cry'; size?: number }) {
+/**
+ * Original mascot for the demo: a painted rice bowl named Soo (Gemini art, tools/art). Not a likeness of the creator
+ * (PRD section 11). One 2x2 sprite: happy, wow, cry, taste.
+ */
+const MOODS = { happy: 0, wow: 1, cry: 2, taste: 3 } as const;
+export function SooMascot({ mood = 'happy', size = 96 }: { mood?: keyof typeof MOODS; size?: number }) {
+  const i = MOODS[mood];
   return (
-    <svg width={size} height={size} viewBox="0 0 120 120" role="img" aria-label="Soo the rice bowl mascot" className="mascot">
-      <g className="steam" stroke="#d8c3b2" strokeWidth="4" fill="none" strokeLinecap="round">
-        <path d="M44 22c-6 6 6 10 0 18" />
-        <path d="M60 14c-6 7 6 12 0 22" />
-        <path d="M76 22c-6 6 6 10 0 18" />
-      </g>
-      <ellipse cx="60" cy="56" rx="44" ry="12" fill="#fffaf2" />
-      <path d="M16 56h88c0 30-20 46-44 46S16 86 16 56z" fill="#e2572b" />
-      <path d="M22 66h76" stroke="#f6c26b" strokeWidth="5" />
-      <circle cx="46" cy="78" r={mood === 'wow' ? 6 : 5} fill="#3a2a22" />
-      <circle cx="74" cy="78" r={mood === 'wow' ? 6 : 5} fill="#3a2a22" />
-      {mood === 'happy' && <path d="M52 88q8 8 16 0" stroke="#3a2a22" strokeWidth="4" fill="none" strokeLinecap="round" />}
-      {mood === 'wow' && <ellipse cx="60" cy="91" rx="5" ry="6" fill="#3a2a22" />}
-      {mood === 'cry' && (
-        <>
-          <path d="M52 92q8 -6 16 0" stroke="#3a2a22" strokeWidth="4" fill="none" strokeLinecap="round" />
-          <path d="M44 86q-3 8 0 12" stroke="#5aa7e6" strokeWidth="4" fill="none" strokeLinecap="round" />
-          <path d="M76 86q3 8 0 12" stroke="#5aa7e6" strokeWidth="4" fill="none" strokeLinecap="round" />
-        </>
-      )}
-      <circle cx="36" cy="86" r="5" fill="#f59a7a" opacity=".7" />
-      <circle cx="84" cy="86" r="5" fill="#f59a7a" opacity=".7" />
-      <path d="M86 20l20 34M94 18l18 34" stroke="#7a5a3a" strokeWidth="4" strokeLinecap="round" />
-    </svg>
+    <span
+      role="img"
+      aria-label="Soo the rice bowl mascot"
+      className="mascot"
+      style={{ width: size, height: size, backgroundImage: 'url(/art/soo.png)', backgroundSize: '200% 200%', backgroundPosition: `${(i % 2) * 100}% ${Math.floor(i / 2) * 100}%` }}
+    />
+  );
+}
+
+/** Painted sticker for a dish (see src/domain/art.ts). Decorative, so no alt text. */
+export function DishIcon({ title = '', category, size = 44 }: { title?: string; category?: string; size?: number }) {
+  return <img className="dish-ic" src={`/art/dishes/${dishArtId(title, category)}.png`} alt="" width={size} height={size} loading="lazy" decoding="async" />;
+}
+
+/** Small painted icon (public/art/icons). */
+export function Icon({ id, size = 18, title }: { id: string; size?: number; title?: string }) {
+  return <img className="ic" src={`/art/icons/${id}.png`} alt="" width={size} height={size} title={title} />;
+}
+
+/** Round painted badge (public/art/badges). */
+export function Badge({ id, size = 34 }: { id: string; size?: number }) {
+  return <img className="badge-ic" src={`/art/badges/${id}.png`} alt="" width={size} height={size} />;
+}
+
+/** n painted tears. */
+export function Drops({ n }: { n: number }) {
+  return (
+    <span className="drops" aria-label={`${n} of 5`}>
+      {Array.from({ length: n }, (_, i) => (
+        <Icon key={i} id="drop" size={16} />
+      ))}
+    </span>
+  );
+}
+
+const AWARD: Record<string, { icon: string; label: string }> = {
+  same_tongue: { icon: 'tongue', label: 'Same Tongue' },
+  hot_take: { icon: 'chili', label: 'Hot Take' },
+  called_it: { icon: 'target', label: 'Called it' },
+};
+export function Award({ kind }: { kind: string }) {
+  const a = AWARD[kind];
+  return a ? (
+    <span className="award">
+      <Icon id={a.icon} size={22} /> {a.label}
+    </span>
+  ) : (
+    <>{kind}</>
   );
 }
 
@@ -64,7 +94,7 @@ export function CryInput({ value, onChange }: { value: number; onChange: (v: num
     <div className="cry-input" role="radiogroup" aria-label="Cry level">
       {[1, 2, 3, 4, 5].map((v) => (
         <button key={v} type="button" role="radio" aria-checked={value === v} className={value === v ? 'on' : ''} onClick={() => onChange(v)}>
-          {'💧'.repeat(v)}
+          <Drops n={v} />
         </button>
       ))}
     </div>
@@ -132,7 +162,10 @@ export function CryBars({ dist }: { dist: number[] }) {
       {dist.map((n, i) => (
         <div key={i} className="cry-bar">
           <div className="bar" style={{ height: `${(n / max) * 100}%` }} />
-          <span>{i + 1}💧</span>
+          <span>
+            {i + 1}
+            <Icon id="drop" size={14} />
+          </span>
         </div>
       ))}
     </div>

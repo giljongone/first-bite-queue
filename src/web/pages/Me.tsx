@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { useApp } from '../main';
-import { Empty } from '../components/ui';
+import { Award, Empty } from '../components/ui';
 import { enablePush } from '../push';
 
-const BADGE: Record<string, string> = { same_tongue: '👅 Same Tongue', hot_take: '🌶️ Hot Take', called_it: '🎯 Called it' };
 
 export function MePage() {
   const { me, refreshMe, toast, go } = useApp();
@@ -51,7 +50,7 @@ export function MePage() {
           <p className="badges">
             {data.badges.map((b: any, i: number) => (
               <span key={i} title={b.title}>
-                {BADGE[b.type] ?? b.type} <span className="muted small">{b.title}</span>
+                <Award kind={b.type} /> <span className="muted small">{b.title}</span>
               </span>
             ))}
           </p>

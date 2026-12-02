@@ -4,7 +4,7 @@ self.addEventListener('push', (event) => {
   try {
     data = { ...data, ...event.data.json() };
   } catch {}
-  event.waitUntil(self.registration.showNotification(data.title, { body: data.body, icon: '/icon.svg', data: { url: data.url } }));
+  event.waitUntil(self.registration.showNotification(data.title, { body: data.body, icon: '/icon-192.png', data: { url: data.url } }));
 });
 
 self.addEventListener('notificationclick', (event) => {

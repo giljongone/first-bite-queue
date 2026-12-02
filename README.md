@@ -88,7 +88,7 @@ node scripts/loadtest.mjs http://localhost:5301 30 20   # 20 readers for 30 s pl
 
 - Payments are **test mode** behind a `PaymentProvider` interface (Extriver PG or Stripe can replace it).
 - Sign-in is a demo role picker.
-- Soo is drawn as an original rice-bowl mascot; no photo, voice or likeness of the creator is used. All brands are fictional (“… Demo”).
+- Soo is an original rice-bowl mascot; no photo, voice or likeness of the creator is used. The mascot, dish stickers, badges and icons were painted with Google Gemini (prompts and the cutting script are in `tools/art/`); layout, charts and the share card are code. All brands are fictional (“… Demo”).
 - Autoscaling needs a Render Pro workspace, so the free demo runs one web instance (load test above).
 - The Android widget from the PRD is not built; `GET /api/widget/state` (under 1 KB) is the data it would read.
 

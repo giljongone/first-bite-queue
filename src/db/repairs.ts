@@ -47,6 +47,16 @@ const REPAIRS: Repair[] = [
       return { cards: eps.length };
     },
   },
+  {
+    // The share card now uses the painted art (mascot, dish sticker, picnic-cloth background).
+    key: 'repair:2026-12-02-redraw-cards-with-painted-art',
+    why: 'redraw stored share cards with the painted art',
+    run: async (db) => {
+      const eps = await db.query(`SELECT episode_id FROM verdict_cards ORDER BY episode_id`);
+      for (const e of eps) await renderVerdictCard(db, Number(e.episode_id));
+      return { cards: eps.length };
+    },
+  },
 ];
 
 export async function runRepairs(db: Db): Promise<void> {

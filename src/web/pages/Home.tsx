@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, timeLeft } from '../api';
 import { useApp } from '../main';
-import { SooMascot, Stars } from '../components/ui';
+import { DishIcon, Icon, SooMascot, Stars } from '../components/ui';
 
 export function HomePage() {
   const { me, toast, go } = useApp();
@@ -26,7 +26,7 @@ export function HomePage() {
   return (
     <div className="home">
       <section className="hero">
-        <SooMascot mood="wow" size={110} />
+        <SooMascot mood="wow" size={150} />
         <div>
           <h1>What should Soo taste for the first time next?</h1>
           <p>Suggest a dish, vote with the community, and Soo picks from the top five every Monday. Then taste it too and see if your tongue agrees with hers.</p>
@@ -57,12 +57,18 @@ export function HomePage() {
           {rank?.items.map((it: any) => (
             <li key={it.cluster_id} className={it.rank <= 5 ? 'top5' : ''}>
               <span className="rank">{it.rank}</span>
+              <DishIcon title={it.title} category={it.category} />
               <div className="dish">
                 <strong>{it.title}</strong>
                 <span className="muted">
                   {it.category}
                   {it.suggestions > 1 && ` · ${it.suggestions} fans asked`}
-                  {it.pinned && ' · 📌 pinned for review'}
+                  {it.pinned && (
+                    <>
+                      {' · '}
+                      <Icon id="pin" size={14} /> pinned for review
+                    </>
+                  )}
                 </span>
               </div>
               <button className={`vote ${it.votedByMe ? 'on' : ''}`} onClick={() => vote(it)} aria-pressed={it.votedByMe} aria-label={`${it.votedByMe ? 'Remove vote for' : 'Vote for'} ${it.title}`}>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api } from '../api';
 import { useApp } from '../main';
-import { SooMascot, TestPayment } from '../components/ui';
+import { Badge, SooMascot, TestPayment } from '../components/ui';
 
 export function ClubPage() {
   const { me, refreshMe, toast, go } = useApp();
@@ -12,10 +12,18 @@ export function ClubPage() {
       <h1>Soo Club</h1>
       <p className="price">$4.99 / month</p>
       <ul className="perks">
-        <li>👀 See next week’s pick a day early</li>
-        <li>🎙️ Monthly live Q&amp;A with Soo</li>
-        <li>💡 10 suggestions a week instead of 3</li>
-        <li>⚖️ Your vote counts the same as everyone’s — the queue is never for sale</li>
+        <li>
+          <Badge id="hourglass" size={30} /> See next week’s pick a day early
+        </li>
+        <li>
+          <Badge id="megaphone" size={30} /> Monthly live Q&amp;A with Soo
+        </li>
+        <li>
+          <Badge id="gift" size={30} /> 10 suggestions a week instead of 3
+        </li>
+        <li>
+          <Badge id="heart" size={30} /> Your vote counts the same as everyone’s — the queue is never for sale
+        </li>
       </ul>
       {me?.is_member ? (
         <>

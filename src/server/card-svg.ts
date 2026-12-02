@@ -1,4 +1,7 @@
 // F-07 share image (1080x1920). Plain SVG so it renders anywhere without a native image library.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { dishArtId } from '../domain/art';
 import type { FanSummary } from '../domain/rules';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -28,44 +31,53 @@ function starRow(stars: number, x: number, y: number, size: number, fill: string
   return out;
 }
 
-// The same rice-bowl mascot the app draws (components/ui.tsx), as plain SVG for the card.
-function mascot(mood: 'happy' | 'cry', x: number, y: number, scale: number): string {
-  const face =
-    mood === 'cry'
-      ? `<path d="M52 92q8 -6 16 0" stroke="#3a2a22" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M44 86q-3 8 0 12" stroke="#5aa7e6" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M76 86q3 8 0 12" stroke="#5aa7e6" stroke-width="4" fill="none" stroke-linecap="round"/>`
-      : `<path d="M52 88q8 8 16 0" stroke="#3a2a22" stroke-width="4" fill="none" stroke-linecap="round"/>`;
-  return `<g transform="translate(${x} ${y}) scale(${scale})">
-    <g stroke="#d8c3b2" stroke-width="4" fill="none" stroke-linecap="round"><path d="M44 22c-6 6 6 10 0 18"/><path d="M60 14c-6 7 6 12 0 22"/><path d="M76 22c-6 6 6 10 0 18"/></g>
-    <ellipse cx="60" cy="56" rx="44" ry="12" fill="#fffaf2"/>
-    <path d="M16 56h88c0 30-20 46-44 46S16 86 16 56z" fill="#e2572b"/>
-    <path d="M22 66h76" stroke="#f6c26b" stroke-width="5"/>
-    <circle cx="46" cy="78" r="5" fill="#3a2a22"/><circle cx="74" cy="78" r="5" fill="#3a2a22"/>
-    ${face}
-    <circle cx="36" cy="86" r="5" fill="#f59a7a" opacity=".7"/><circle cx="84" cy="86" r="5" fill="#f59a7a" opacity=".7"/>
-    <path d="M86 20l20 34M94 18l18 34" stroke="#7a5a3a" stroke-width="4" stroke-linecap="round"/>
-  </g>`;
+// Painted art (public/art, see tools/art) is embedded as data URIs so the SVG renders anywhere, also as an <img>.
+const artCache = new Map<string, string>();
+function art(file: string, mime = 'image/png'): string {
+  let v = artCache.get(file);
+  if (v === undefined) {
+    try {
+      v = `data:${mime};base64,${readFileSync(join(process.cwd(), 'public/art', file)).toString('base64')}`;
+    } catch {
+      v = '';
+    }
+    artCache.set(file, v);
+  }
+  return v;
 }
+const picture = (file: string, x: number, y: number, w: number, h: number, mime = 'image/png') => {
+  const href = art(file, mime);
+  return href ? `<image href="${href}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"/>` : '';
+};
 
 export function verdictCardSvg(c: { title: string; stars: number; cry: number; line: string; suggester?: string | null; sponsored: boolean; fans?: FanSummary | null }): string {
   const lines = wrap(`“${c.line}”`, 26);
-  const tears = '💧'.repeat(Math.max(1, Math.min(5, c.cry)));
+  const cry = Math.max(1, Math.min(5, c.cry));
   const fans = c.fans;
   const fanLine = fans ? (fans.average != null ? `Fans ★${fans.average.toFixed(1)} (${fans.bites} bites)` : `Not enough bites yet (${fans.bites})`) : 'Bite Along is open';
+  const titleLines = wrap(c.title, 16);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
-  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4e2"/><stop offset="1" stop-color="#ffd9b0"/></linearGradient></defs>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4e2"/><stop offset="1" stop-color="#ffd9b0"/></linearGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4e2" stop-opacity="0"/><stop offset="1" stop-color="#fff4e2"/></linearGradient>
+  </defs>
   <rect width="1080" height="1920" fill="url(#bg)"/>
-  <text x="80" y="170" font-family="Georgia, serif" font-size="54" fill="#b8431f" letter-spacing="6">FIRST BITE VERDICT</text>
-  ${c.sponsored ? `<rect x="760" y="120" width="240" height="70" rx="35" fill="#3a2a22"/><text x="880" y="167" text-anchor="middle" font-family="Helvetica, Arial" font-size="32" fill="#fff">Sponsored · #ad</text>` : ''}
-  ${wrap(c.title, 16).map((l, i) => `<text x="80" y="${330 + i * 120}" font-family="Georgia, serif" font-weight="700" font-size="112" fill="#3a2a22">${esc(l)}</text>`).join('')}
-  ${mascot(c.cry >= 4 ? 'cry' : 'happy', 730, 470, 2.2)}
-  <text x="80" y="760" font-family="Helvetica, Arial" font-size="44" fill="#6b5446">Soo says</text>
-  ${starRow(c.stars, 80, 900, 120, '#f2a516')}
-  <text x="80" y="1020" font-family="Helvetica, Arial" font-size="48" fill="#3a2a22">Cry level ${c.cry}/5 ${tears}</text>
-  ${lines.map((l, i) => `<text x="80" y="${1160 + i * 78}" font-family="Georgia, serif" font-style="italic" font-size="60" fill="#3a2a22">${esc(l)}</text>`).join('')}
-  <rect x="80" y="1500" width="920" height="170" rx="28" fill="#3a2a22"/>
-  <text x="540" y="1572" text-anchor="middle" font-family="Helvetica, Arial" font-size="48" fill="#ffd9b0">Soo ★${c.stars.toFixed(1)} · ${esc(fanLine)}</text>
-  <text x="540" y="1632" text-anchor="middle" font-family="Helvetica, Arial" font-size="32" fill="#ffd9b0" opacity="0.8">fan ratings are self-reported</text>
-  ${c.suggester ? `<text x="80" y="1770" font-family="Helvetica, Arial" font-size="40" fill="#6b5446">Suggested by ${esc(c.suggester)} · Called it!</text>` : ''}
-  <text x="80" y="1850" font-family="Helvetica, Arial" font-size="36" fill="#b8431f">first-bite-queue · Suggest the next bite</text>
+  ${picture('card-bg.jpg', 0, 0, 1080, 1080, 'image/jpeg')}
+  <rect x="0" y="760" width="1080" height="330" fill="url(#fade)"/>
+  <rect x="60" y="110" width="960" height="800" rx="48" fill="#fff8ef" fill-opacity="0.92"/>
+  <text x="110" y="196" font-family="Georgia, serif" font-size="46" fill="#b8431f" letter-spacing="6">FIRST BITE VERDICT</text>
+  ${c.sponsored ? `<rect x="750" y="150" width="220" height="62" rx="31" fill="#3a2a22"/><text x="860" y="192" text-anchor="middle" font-family="Helvetica, Arial" font-size="30" fill="#fff">Sponsored · #ad</text>` : ''}
+  ${titleLines.map((l, i) => `<text x="110" y="${320 + i * 112}" font-family="Georgia, serif" font-weight="700" font-size="100" fill="#3a2a22">${esc(l)}</text>`).join('')}
+  ${picture(`dishes/${dishArtId(c.title)}.png`, 100, 600, 300, 300)}
+  ${picture(c.cry >= 4 ? 'soo-cry.png' : 'soo-happy.png', 520, 560, 440, 340)}
+  ${starRow(c.stars, 80, 1080, 118, '#f2a516')}
+  <text x="80" y="1190" font-family="Helvetica, Arial" font-size="48" fill="#3a2a22">Cry level ${c.cry}/5</text>
+  ${Array.from({ length: cry }, (_, i) => picture('icons/drop.png', 420 + i * 62, 1142, 56, 56)).join('')}
+  ${lines.map((l, i) => `<text x="80" y="${1300 + i * 74}" font-family="Georgia, serif" font-style="italic" font-size="58" fill="#3a2a22">${esc(l)}</text>`).join('')}
+  <rect x="80" y="1590" width="920" height="170" rx="28" fill="#3a2a22"/>
+  <text x="540" y="1662" text-anchor="middle" font-family="Helvetica, Arial" font-size="48" fill="#ffd9b0">Soo ★${c.stars.toFixed(1)} · ${esc(fanLine)}</text>
+  <text x="540" y="1722" text-anchor="middle" font-family="Helvetica, Arial" font-size="32" fill="#ffd9b0" opacity="0.8">fan ratings are self-reported</text>
+  ${c.suggester ? `<text x="80" y="1818" font-family="Helvetica, Arial" font-size="38" fill="#6b5446">Suggested by ${esc(c.suggester)} · Called it!</text>` : ''}
+  <text x="80" y="1884" font-family="Helvetica, Arial" font-size="34" fill="#b8431f">first-bite-queue · Suggest the next bite</text>
 </svg>`;
 }

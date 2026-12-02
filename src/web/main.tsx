@@ -1,7 +1,7 @@
 import { StrictMode, createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { api, type Me } from './api';
-import { Toast } from './components/ui';
+import { SooMascot, Toast } from './components/ui';
 import { HomePage } from './pages/Home';
 import { SuggestPage } from './pages/Suggest';
 import { EpisodePage } from './pages/Episode';
@@ -84,7 +84,7 @@ function App() {
     <AppCtx.Provider value={{ me, refreshMe, toast: setToast, go }}>
       <header className="top">
         <a href="#/" className="logo">
-          <span aria-hidden>🥢</span> First Bite Queue
+          <SooMascot size={28} /> First Bite Queue
         </a>
         <nav>
           {nav.map(([h, l]) => (
@@ -107,7 +107,7 @@ function App() {
       </header>
       <main>{page}</main>
       <footer>
-        Hackathon demo for LOVE SOO · payments are test mode · all brands are fictional · Soo is drawn as an original mascot, not a likeness ·{' '}
+        Hackathon demo for LOVE SOO · payments are test mode · all brands are fictional · Soo is an original AI-painted mascot, not a likeness ·{' '}
         <a href="https://github.com/giljongone/first-bite-queue">source</a>
       </footer>
       {toastText && <Toast text={toastText} onDone={() => setToast('')} />}

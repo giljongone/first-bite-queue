@@ -78,25 +78,34 @@ export function Stars({ value, size = 18, label }: { value: number; size?: numbe
 
 export function StarInput({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   return (
-    <div className="star-input" role="radiogroup" aria-label="Your stars">
-      {[1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5].map((v) => (
-        <button key={v} type="button" role="radio" aria-checked={value === v} className={value >= v ? 'on' : ''} onClick={() => onChange(v)} title={`${v} stars`}>
-          {Number.isInteger(v) ? '★' : '½'}
-        </button>
-      ))}
-      <span className="muted">{value ? `${value} / 5` : 'tap to rate'}</span>
+    <div className="rate-row">
+      <span className="rate-label" id="stars-label">Stars</span>
+      <div className="star-input" role="radiogroup" aria-labelledby="stars-label">
+        {[1, 2, 3, 4, 5].map((i) => (
+          <span key={i} className={`star ${value >= i ? 'full' : value === i - 0.5 ? 'half' : ''}`}>
+            <span className="glyph" aria-hidden="true">★</span>
+            <button type="button" role="radio" aria-checked={value === i - 0.5} aria-label={`${i - 0.5} stars`} className="hit left" onClick={() => onChange(i - 0.5)} />
+            <button type="button" role="radio" aria-checked={value === i} aria-label={`${i} stars`} className="hit right" onClick={() => onChange(i)} />
+          </span>
+        ))}
+      </div>
+      <span className="muted small">{value ? `${value} / 5` : 'tap a star · left half = half star'}</span>
     </div>
   );
 }
 
 export function CryInput({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   return (
-    <div className="cry-input" role="radiogroup" aria-label="Cry level">
-      {[1, 2, 3, 4, 5].map((v) => (
-        <button key={v} type="button" role="radio" aria-checked={value === v} className={value === v ? 'on' : ''} onClick={() => onChange(v)}>
-          <Drops n={v} />
-        </button>
-      ))}
+    <div className="rate-row">
+      <span className="rate-label" id="cry-label">Cry level</span>
+      <div className="cry-input" role="radiogroup" aria-labelledby="cry-label">
+        {[1, 2, 3, 4, 5].map((v) => (
+          <button key={v} type="button" role="radio" aria-checked={value === v} aria-label={`Cry level ${v}`} className={value === v ? 'on' : ''} onClick={() => onChange(v)}>
+            <Drops n={v} />
+          </button>
+        ))}
+      </div>
+      <span className="muted small">{value ? `${value} / 5` : '1 = dry eyes · 5 = sobbing'}</span>
     </div>
   );
 }

@@ -51,6 +51,11 @@ label { display: block; margin: 12px 0; font-weight: 600; }
 input, select, textarea { width: 100%; margin-top: 6px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 12px; font: inherit; background: #fffdf9; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
 @media (max-width: 600px) { .grid2 { grid-template-columns: 1fr; } }
+@media (max-width: 600px) {
+  header.top { flex-wrap: wrap; gap: 6px 12px; }
+  header.top .who { margin-left: auto; }
+  header.top nav { order: 3; flex-basis: 100%; }
+}
 
 .mascot { display: inline-block; flex: none; background-repeat: no-repeat; filter: drop-shadow(0 6px 8px rgba(122, 70, 40, 0.18)); }
 .dish-ic { flex: none; width: 44px; height: 44px; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(122, 70, 40, 0.2)); }
@@ -79,9 +84,18 @@ input, select, textarea { width: 100%; margin-top: 6px; padding: 11px 12px; bord
 .star { position: relative; display: inline-block; line-height: 1; }
 .star-bg { color: #ead9c7; }
 .star-fg { position: absolute; left: 0; top: 0; overflow: hidden; color: var(--gold); white-space: nowrap; }
-.star-input, .cry-input { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 10px 0; }
-.star-input button { font-size: 1.4rem; width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: #fff; cursor: pointer; color: #d8c3b2; }
-.star-input button.on { color: var(--gold); border-color: #f5d49a; background: #fffaf0; }
+.rate-row { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin: 10px 0; }
+.rate-label { font-weight: 600; min-width: 4.5rem; }
+.star-input, .cry-input { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.star-input .star { position: relative; width: 38px; height: 38px; font-size: 1.8rem; line-height: 38px; text-align: center; }
+.star-input .glyph { display: block; color: #d8c3b2; }
+.star-input .star.full .glyph { color: var(--gold); }
+.star-input .star.half .glyph { background: linear-gradient(90deg, var(--gold) 50%, #d8c3b2 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.star-input .hit { position: absolute; top: 0; bottom: 0; width: 50%; border: 0; padding: 0; background: transparent; cursor: pointer; }
+.star-input .hit.left { left: 0; }
+.star-input .hit.right { right: 0; }
+.star-input .hit:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; border-radius: 6px; }
+.sample-note { margin: 10px 0 0; padding: 8px 12px; border-radius: 10px; border: 1px dashed var(--line); background: #fff3d6; font-size: 0.88rem; }
 .cry-input button { border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 6px 8px; cursor: pointer; }
 .cry-input button.on { background: #e8f3fc; border-color: #9cc9ee; }
 

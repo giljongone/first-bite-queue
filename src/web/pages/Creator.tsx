@@ -230,6 +230,27 @@ export function CreatorPage() {
               ))}
             </tbody>
           </table>
+          {dash.demo && (
+            <>
+              <h3>Demo data</h3>
+              <p className="muted small">Judges share this demo. After someone publishes a verdict card or rates a dish, reset it to bring back the blind Bite Along on Birria Tacos, the sample fans and the brand board. Accounts created during review are removed too.</p>
+              <button
+                className="btn small ghost"
+                onClick={async () => {
+                  if (!confirm('Reset all demo data? This removes everything added during review, including new accounts.')) return;
+                  try {
+                    await api('/api/creator/reset-demo', { method: 'POST' });
+                    toast('Demo data reset. The blind Bite Along on Birria Tacos is back.');
+                    load();
+                  } catch (e: any) {
+                    toast(e.message);
+                  }
+                }}
+              >
+                Reset demo data
+              </button>
+            </>
+          )}
         </section>
       )}
     </div>

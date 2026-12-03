@@ -22,9 +22,10 @@ describe('fan flow', () => {
 
   it('merges a duplicate suggestion into the existing dish (F-04)', async () => {
     const leo = await user('demo-fan-leo');
-    const before = await svc.similarSuggestions(db, 'birria taco');
-    expect(before.similar[0].title.toLowerCase()).toContain('birria');
-    const res = await svc.suggest(db, leo, { title: 'Birria tacos!!', reason: 'Day 3 of asking' });
+    const top = (await svc.ranking(db, null)).items[0];
+    const before = await svc.similarSuggestions(db, top.title.toLowerCase());
+    expect(before.similar[0].title).toBe(top.title);
+    const res = await svc.suggest(db, leo, { title: `${top.title}!!`, reason: 'Day 3 of asking' });
     expect(res.merged).toBe(true);
   });
 
@@ -45,6 +46,23 @@ describe('fan flow', () => {
     expect(again.items.find((i: any) => i.cluster_id === target.cluster_id)!.votes).toBe(after.items.find((i: any) => i.cluster_id === target.cluster_id)!.votes);
     const undone = await svc.unvote(db, leo, target.cluster_id);
     expect(undone.items.find((i: any) => i.cluster_id === target.cluster_id)!.votedByMe).toBe(false);
+  });
+});
+
+describe('dishes Soo is filming', () => {
+  it('leave the queue and cannot be voted, suggested or picked again', async () => {
+    const open = (await svc.episodes(db, null)).find((e: any) => !e.published_at)!;
+    const cid = (await one(db, `SELECT cluster_id FROM episodes WHERE id = $1`, [open.id]))!.cluster_id;
+    const r = await svc.ranking(db, null, 50);
+    expect(r.items.some((i: any) => i.cluster_id === cid)).toBe(false);
+    const sim = await svc.similarSuggestions(db, 'birria taco');
+    expect(sim.filming?.title).toBe(open.title);
+    expect(sim.similar.some((s: any) => s.cluster_id === cid)).toBe(false);
+    const leo = await user('demo-fan-leo');
+    await expect(svc.vote(db, leo, cid)).rejects.toMatchObject({ code: 'filming' });
+    await expect(svc.suggest(db, leo, { title: 'birria tacos' })).rejects.toMatchObject({ code: 'filming' });
+    const creator = await user('demo-creator-soo');
+    await expect(svc.pick(db, creator, cid)).rejects.toMatchObject({ code: 'already_filming' });
   });
 });
 
@@ -123,4 +141,26 @@ describe('http', () => {
     expect(statuses.filter((s) => s === 429).length).toBeGreaterThan(0);
     expect(statuses.slice(0, 30).every((s) => s !== 429)).toBe(true);
   });
+});
+
+describe('demo reset', () => {
+  it('is refused outside the demo deployment', async () => {
+    delete process.env.DEMO_ROLLING_WEEK;
+    await expect(svc.resetDemo(db)).rejects.toMatchObject({ code: 'not_demo' });
+  });
+
+  it('brings the blind Bite Along back and keeps the repair markers', async () => {
+    process.env.DEMO_ROLLING_WEEK = 'true';
+    await db.query(`INSERT INTO settings (key, value) VALUES ('repair:test-marker', '{"ok":true}'::jsonb) ON CONFLICT (key) DO NOTHING`);
+    try {
+      await svc.resetDemo(db);
+    } finally {
+      delete process.env.DEMO_ROLLING_WEEK;
+    }
+    const open = (await svc.episodes(db, null)).find((e: any) => !e.published_at)!;
+    expect(open.title).toBe('Birria Tacos');
+    expect(open.bites).toBeGreaterThan(20);
+    expect((await svc.ranking(db, null, 50)).items.some((i: any) => i.title === 'Birria Tacos')).toBe(false);
+    expect(await one(db, `SELECT 1 AS x FROM settings WHERE key = 'repair:test-marker'`)).toBeTruthy();
+  }, 120_000);
 });

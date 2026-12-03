@@ -13,15 +13,21 @@ export function SuggestPage() {
   const [category, setCategory] = useState('');
   const [guess, setGuess] = useState('Other');
   const [similar, setSimilar] = useState<any[]>([]);
+  const [filming, setFilming] = useState<any>(null);
   const [done, setDone] = useState<any>(null);
   useEffect(() => {
     if (!me) go('#/login');
   }, [me]);
   useEffect(() => {
     const t = setTimeout(async () => {
-      if (title.trim().length < 3) return setSimilar([]);
+      if (title.trim().length < 3) {
+        setSimilar([]);
+        setFilming(null);
+        return;
+      }
       const r = await api(`/api/similar?title=${encodeURIComponent(title)}`);
       setSimilar(r.similar);
+      setFilming(r.filming ?? null);
       setGuess(r.category);
     }, 250);
     return () => clearTimeout(t);
@@ -67,6 +73,17 @@ export function SuggestPage() {
         Dish or restaurant <span className="muted">({title.length}/60)</span>
         <input value={title} maxLength={60} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Birria tacos" required autoFocus />
       </label>
+      {filming && (
+        <div className="similar">
+          <strong>Soo is already trying {filming.title} this week.</strong>
+          <div className="similar-row">
+            <span>Rate it blind and bite along instead of suggesting it again.</span>
+            <a className="btn small" href={`#/episode/${filming.episode_id}`}>
+              Bite along
+            </a>
+          </div>
+        </div>
+      )}
       {similar.length > 0 && (
         <div className="similar">
           <strong>Fans already asked for something close:</strong>

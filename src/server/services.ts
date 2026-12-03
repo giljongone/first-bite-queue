@@ -5,6 +5,7 @@ import { findSimilar, guessCategory, normalizeTitle, SAME_DISH, similarity, CATE
 import { LIMITS, PRICES, rank, summarizeBites, type FanSummary } from '../domain/rules';
 import { dispatch } from '../jobs/dispatch';
 import { tallyWeek } from '../jobs/jobs';
+import { seed } from '../db/seed';
 import { testModePayments } from './payments';
 
 export class AppError extends Error {
@@ -38,6 +39,7 @@ export async function ranking(db: Db, viewer: User | null, limit = 20) {
             BOOL_OR(s.pinned) AS pinned, MIN(s.created_at)::text AS first_at, MIN(s.id) AS top_suggestion_id
        FROM suggestions s JOIN clusters c ON c.id = s.cluster_id LEFT JOIN votes v ON v.suggestion_id = s.id
       WHERE s.week_id = $1 AND s.status = 'active'
+        AND NOT EXISTS (SELECT 1 FROM episodes fe WHERE fe.cluster_id = c.id AND fe.published_at IS NULL)
       GROUP BY c.id, c.canonical_title, c.category`,
     [week.id],
   );
@@ -51,10 +53,21 @@ export async function ranking(db: Db, viewer: User | null, limit = 20) {
   };
 }
 
+/** A dish Soo has picked but not yet reviewed ("filming now"). It leaves the queue: no more votes or suggestions for it. */
+async function filmingEpisode(db: Db, clusterId: number) {
+  return one(db, `SELECT id, title FROM episodes WHERE cluster_id = $1 AND published_at IS NULL ORDER BY id DESC LIMIT 1`, [clusterId]);
+}
+
 export async function similarSuggestions(db: Db, title: string) {
   const week = await currentWeek(db);
-  const pool = await db.query(`SELECT DISTINCT ON (c.id) c.id AS cluster_id, c.canonical_title AS title, s.id AS suggestion_id FROM suggestions s JOIN clusters c ON c.id = s.cluster_id WHERE s.week_id = $1 AND s.status = 'active' ORDER BY c.id, s.id`, [week.id]);
-  return { category: guessCategory(title), similar: title.trim().length < 3 ? [] : findSimilar(title, pool as any[]) };
+  const pool = await db.query(`SELECT DISTINCT ON (c.id) c.id AS cluster_id, c.canonical_title AS title, s.id AS suggestion_id FROM suggestions s JOIN clusters c ON c.id = s.cluster_id WHERE s.week_id = $1 AND s.status = 'active' AND NOT EXISTS (SELECT 1 FROM episodes fe WHERE fe.cluster_id = c.id AND fe.published_at IS NULL) ORDER BY c.id, s.id`, [week.id]);
+  const filmingPool = await db.query(`SELECT id AS episode_id, title FROM episodes WHERE published_at IS NULL`);
+  const short = title.trim().length < 3;
+  return {
+    category: guessCategory(title),
+    similar: short ? [] : findSimilar(title, pool as any[]),
+    filming: short ? null : (findSimilar(title, filmingPool as any[])[0] ?? null),
+  };
 }
 
 export async function suggest(db: Db, user: User, input: { title: string; reason?: string; category?: string }) {
@@ -74,6 +87,10 @@ export async function suggest(db: Db, user: User, input: { title: string; reason
     const score = similarity(title, c.canonical_title);
     if (score >= SAME_DISH && (!best || score > best.score)) best = { id: c.id, score };
   }
+  if (best) {
+    const f = await filmingEpisode(db, best.id);
+    if (f) throw new AppError(409, 'filming', `Soo is already trying ${f.title} this week. Rate it blind and bite along instead of suggesting it again.`);
+  }
   const clusterId = best ? best.id : (await one(db, `INSERT INTO clusters (canonical_title, norm_key, category) VALUES ($1, $2, $3) RETURNING id`, [title, key, category]))!.id;
   const s = await one(db, `INSERT INTO suggestions (week_id, user_id, title, reason, category, cluster_id) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`, [week.id, user.id, title, reason || null, category, clusterId]);
   await dispatch(db, 'cluster-suggestions');
@@ -82,6 +99,7 @@ export async function suggest(db: Db, user: User, input: { title: string; reason
 
 export async function vote(db: Db, user: User, clusterId: number) {
   const week = await currentWeek(db);
+  if (await filmingEpisode(db, clusterId)) throw new AppError(409, 'filming', 'Soo is already trying this one this week. Bite along instead of voting.');
   const target = await one(db, `SELECT id FROM suggestions WHERE cluster_id = $1 AND week_id = $2 AND status = 'active' ORDER BY id LIMIT 1`, [clusterId, week.id]);
   if (!target) throw new AppError(404, 'not_found', 'That suggestion is not in this week’s queue.');
   const already = await one(db, `SELECT 1 FROM votes v JOIN suggestions s ON s.id = v.suggestion_id WHERE v.user_id = $1 AND s.cluster_id = $2 AND v.week_id = $3`, [user.id, clusterId, week.id]);
@@ -172,6 +190,7 @@ export async function pick(db: Db, creator: User, clusterId: number) {
   const week = await currentWeek(db);
   const c = await one(db, `SELECT * FROM clusters WHERE id = $1`, [clusterId]);
   if (!c) throw new AppError(404, 'not_found', 'No such suggestion.');
+  if (await filmingEpisode(db, clusterId)) throw new AppError(409, 'already_filming', 'This dish is already picked and waiting for its verdict card.');
   const first = await one(db, `SELECT user_id FROM suggestions WHERE cluster_id = $1 AND week_id = $2 ORDER BY id LIMIT 1`, [clusterId, week.id]);
   const ep = await one(db, `INSERT INTO episodes (cluster_id, week_id, title, suggested_by) VALUES ($1, $2, $3, $4) RETURNING *`, [clusterId, week.id, c.canonical_title, first?.user_id ?? null]);
   await db.query(`UPDATE suggestions SET status = 'picked' WHERE cluster_id = $1 AND week_id = $2`, [clusterId, week.id]);
@@ -206,6 +225,7 @@ export async function dashboard(db: Db) {
   const revenue = await db.query(`SELECT type, SUM(amount_cents)::int AS cents, COUNT(*)::int AS n FROM payments WHERE status = 'succeeded' GROUP BY type`);
   const jobs = await db.query(`SELECT task, mode, status, created_at FROM job_runs ORDER BY id DESC LIMIT 12`);
   return {
+    demo: demoMode(),
     suggestionsThisWeek: await q(`SELECT COUNT(*)::int AS n FROM suggestions WHERE week_id = $1`, [week.id]),
     votesThisWeek: await q(`SELECT COUNT(*)::int AS n FROM votes WHERE week_id = $1`, [week.id]),
     members: await q(`SELECT COUNT(*)::int AS n FROM users WHERE is_member`),
@@ -334,4 +354,31 @@ export async function widgetState(db: Db, user: User | null) {
   const open = await one(db, `SELECT e.id, (SELECT COUNT(*)::int FROM bite_ratings b WHERE b.episode_id = e.id) AS n FROM episodes e LEFT JOIN verdict_cards v ON v.episode_id = e.id WHERE v.episode_id IS NULL ORDER BY e.picked_at DESC LIMIT 1`);
   if (open) return { status: `${open.n} fans bit along. Your turn?`, link: `#/episode/${open.id}`, top };
   return { status: lines[new Date().getUTCHours() % lines.length], link: '#/', top };
+}
+
+// ---- demo ----
+
+/** The public demo deployment sets DEMO_ROLLING_WEEK; only there may the data be reset. */
+export const demoMode = () => process.env.DEMO_ROLLING_WEEK === 'true';
+
+const DATA_TABLES = ['users', 'weeks', 'clusters', 'suggestions', 'votes', 'episodes', 'verdict_cards', 'bite_ratings', 'badges', 'brand_requests', 'payments', 'push_subscriptions', 'notifications', 'job_runs', 'demand_snapshots', 'settings'];
+let resetting = false;
+
+/**
+ * Judges share one demo. Whoever publishes the verdict card first uses up the blind Bite Along for everyone else,
+ * so the creator console can put the demo back: wipe every table, keep the one-time repair markers, seed again.
+ */
+export async function resetDemo(db: Db) {
+  if (!demoMode()) throw new AppError(403, 'not_demo', 'Reset is only available on the demo deployment.');
+  if (resetting) throw new AppError(409, 'busy', 'A reset is already running. Try again in a few seconds.');
+  resetting = true;
+  try {
+    const markers = await db.query(`SELECT key, value FROM settings WHERE key LIKE 'repair:%'`);
+    await db.query(`TRUNCATE ${DATA_TABLES.join(', ')} RESTART IDENTITY CASCADE`);
+    for (const m of markers) await db.query(`INSERT INTO settings (key, value) VALUES ($1, $2::jsonb)`, [m.key, JSON.stringify(m.value)]);
+    await seed(db);
+  } finally {
+    resetting = false;
+  }
+  return { ok: true };
 }

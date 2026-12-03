@@ -120,6 +120,10 @@ export function createApp(db: Db, limiter = new RateLimiter()) {
     await need(c, 'creator');
     return c.json(await svc.dashboard(db));
   });
+  app.post('/api/creator/reset-demo', async (c) => {
+    await need(c, 'creator');
+    return c.json(await svc.resetDemo(db));
+  });
   app.post('/api/creator/jobs/:task', async (c) => {
     await need(c, 'creator');
     const task = c.req.param('task') as JobName;

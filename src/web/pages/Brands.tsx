@@ -27,6 +27,9 @@ export function BrandsPage() {
             Why this exists: in our study of {board.research.videos} recent videos, {board.research.comments} comments held {board.research.menuRequests} specific menu requests — and the same dishes came back across {board.research.repeatedAcross} videos. Requests were scattered and nobody could count them. Now they are counted.
           </p>
         )}
+        <p className="sample-note">
+          <strong>Sample data (demo).</strong> The category bars below come from seeded demo suggestions, not from real fan demand. The study above is the real data.
+        </p>
         <div className="demand">
           {board?.categories.map((c: any) => (
             <div key={c.category} className="demand-row">

@@ -54,7 +54,7 @@ input, select, textarea { width: 100%; margin-top: 6px; padding: 11px 12px; bord
 @media (max-width: 600px) {
   header.top { flex-wrap: wrap; gap: 6px 12px; }
   header.top .who { margin-left: auto; }
-  header.top nav { order: 3; flex-basis: 100%; }
+  header.top nav { order: 3; flex-basis: 100%; flex-wrap: wrap; overflow-x: visible; }
 }
 
 .mascot { display: inline-block; flex: none; background-repeat: no-repeat; filter: drop-shadow(0 6px 8px rgba(122, 70, 40, 0.18)); }

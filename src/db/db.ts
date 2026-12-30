@@ -13,7 +13,7 @@ const schemaPath = fileURLToPath(new URL('./schema.sql', import.meta.url));
 
 async function openPostgres(url: string): Promise<Db> {
   const { default: pg } = await import('pg');
-  const pool = new pg.Pool({ connectionString: url, max: 10, connectionTimeoutMillis: 10_000, ssl: url.includes('localhost') ? undefined : { rejectUnauthorized: false } });
+  const pool = new pg.Pool({ connectionString: url, max: 10, ssl: url.includes('localhost') ? undefined : { rejectUnauthorized: false } });
   return {
     kind: 'postgres',
     async query(sql, params = []) { return (await pool.query(sql, params as any[])).rows; },
@@ -37,19 +37,7 @@ async function openPglite(dir?: string): Promise<Db> {
 export async function openDb(opts: { url?: string; dir?: string; memory?: boolean } = {}): Promise<Db> {
   // In-memory databases are for tests and must never pick up a real DATABASE_URL (Render sets it at build time).
   const url = opts.memory ? undefined : (opts.url ?? process.env.DATABASE_URL);
-  if (url) {
-    let pg: Db | undefined;
-    try {
-      pg = await openPostgres(url);
-      await migrate(pg);
-      return pg;
-    } catch (err) {
-      // The free Render database expires after its trial. Keep the demo up on the embedded database (sample data).
-      console.warn('Postgres unavailable, using embedded database:', err instanceof Error ? err.message : err);
-      await pg?.close().catch(() => {});
-    }
-  }
-  const db = await openPglite(opts.memory ? undefined : (opts.dir ?? process.env.PGLITE_DIR ?? '.data/pglite'));
+  const db = url ? await openPostgres(url) : await openPglite(opts.memory ? undefined : (opts.dir ?? process.env.PGLITE_DIR ?? '.data/pglite'));
   await migrate(db);
   return db;
 }
